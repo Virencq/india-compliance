@@ -2,7 +2,7 @@ class GSTQuickEntryForm extends frappe.ui.form.QuickEntryForm {
     constructor(...args) {
         super(...args);
         this.skip_redirect_on_error = true;
-        this.api_enabled = india_compliance.is_api_enabled() && gst_settings.autofill_party_info;
+        this.api_enabled = Boolean(gst_settings.autofill_party_info && !gst_settings.sandbox_mode);
         this.gstin_to_party_type_map = {
             F: "Partnership",
             C: "Company",
@@ -412,7 +412,22 @@ async function autofill_fields(dialog) {
         return;
     }
 
-    const gstin_info = await get_gstin_info(gstin, dialog.doc.doctype);
+    const gstin_info = await get_gstin_info(gstin);
+    // An older request must not overwrite a newly entered GSTIN.
+    if (dialog.doc._gstin !== gstin) return;
+    if (!gstin_info?.business_name) {
+        set_gstin_description(gstin_field, null);
+        const pincode_field = dialog.fields_dict._pincode;
+        pincode_field.set_data([]);
+        pincode_field.df.onchange = null;
+        if (dialog.fields_dict.state && !dialog.doc.state) {
+            dialog.set_value("state", india_compliance.get_state_from_gstin(gstin));
+        }
+        if (!dialog.doc.gst_category) {
+            dialog.set_value("gst_category", india_compliance.guess_gst_category(gstin, dialog.doc.country));
+        }
+        return;
+    }
     set_gstin_description(gstin_field, gstin_info.status);
     map_gstin_info(dialog.doc, gstin_info);
     dialog.refresh();
@@ -437,10 +452,15 @@ function setup_pincode_field(dialog, gstin_info) {
     let last_index = null;
 
     pincode_field.set_data(
-        all_addresses.map((address, index) => ({
-            label: `${address.pincode}<br>${address.address_line1}, ${address.address_line2}, ${address.city}, ${address.state}`,
-            value: `${index}:${address.pincode}`,
-        })),
+        all_addresses.map((address, index) => {
+            const { address_line1, address_line2, city, state } = address;
+            const address_text = [address_line1, address_line2, city, state].filter(Boolean).join(", ");
+
+            return {
+                label: `${address.pincode}<br>${address_text}`,
+                value: `${index}:${address.pincode}`,
+            };
+        }),
     );
 
     pincode_field.format_for_input = (value) => {
@@ -467,11 +487,11 @@ function setup_pincode_field(dialog, gstin_info) {
     };
 }
 
-function get_gstin_info(gstin, doctype, throw_error = true) {
+function get_gstin_info(gstin) {
     return frappe
         .call({
-            method: "india_compliance.gst_india.utils.gstin_info.get_gstin_info",
-            args: { gstin, throw_error, doc: { doctype: doctype } },
+            method: "india_compliance.gst_india.utils.gstin_info.get_free_gstin_info",
+            args: { gstin },
         })
         .then((r) => r.message);
 }

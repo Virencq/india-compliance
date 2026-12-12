@@ -59,7 +59,7 @@ class TestTallyPublicGSTIN(IntegrationTestCase):
         )
 
     @patch("india_compliance.gst_india.api_classes.tally_public.requests.post")
-    def test_uses_180_day_cache(self, post):
+    def test_uses_one_day_cache(self, post):
         post.return_value = Mock(
             json=Mock(
                 return_value={
@@ -77,7 +77,7 @@ class TestTallyPublicGSTIN(IntegrationTestCase):
 
         self.assertEqual(first.lgnm, second.lgnm)
         post.assert_called_once()
-        self.assertEqual(CACHE_TTL_SECONDS, 60 * 60 * 24 * 180)
+        self.assertEqual(CACHE_TTL_SECONDS, 60 * 60 * 24)
 
     @patch("india_compliance.gst_india.api_classes.tally_public.requests.post")
     def test_rejects_invalid_or_unavailable_response(self, post):

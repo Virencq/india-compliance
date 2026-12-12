@@ -57,14 +57,16 @@
   "apply_e_invoice_only_for_selected_companies",
   "e_invoice_applicable_from",
   "e_invoice_applicable_companies",
+  "e_invoice_from_pi_applicable_from",
   "gstr_1_section_break",
   "enable_gstr_1_api",
   "compare_unfiled_data",
   "column_break_cxmn",
   "restrict_changes_after_gstr_1",
   "role_allowed_to_modify",
-  "other_apis_section",
+  "free_gstin_lookup_section",
   "autofill_party_info",
+  "other_apis_section",
   "archive_party_info_days",
   "column_break_bydp",
   "validate_gstin_status",
@@ -241,7 +243,7 @@
   {
    "default": "1",
    "depends_on": "eval: doc.enable_e_invoice",
-   "description": "e-Invoice will be automatically generated after Sales Invoice submission if applicable",
+   "description": "e-Invoice will be automatically generated after invoice submission if applicable",
    "fieldname": "auto_generate_e_invoice",
    "fieldtype": "Check",
    "label": "Automatically Generate e-Invoice on Invoice Submission"
@@ -273,6 +275,11 @@
    "label": "Enable SEZ / Overseas Transactions"
   },
   {
+   "fieldname": "free_gstin_lookup_section",
+   "fieldtype": "Section Break",
+   "label": "Free GSTIN Party Lookup"
+  },
+  {
    "depends_on": "eval: india_compliance.is_api_enabled(doc)",
    "fieldname": "other_apis_section",
    "fieldtype": "Section Break",
@@ -280,7 +287,7 @@
   },
   {
    "default": "1",
-   "description": "When creating a new Customer / Supplier / Address using the Quick Entry form, other fields will be automatically fetched based on the GSTIN entered",
+   "description": "Autofill Customer, Supplier and Address Quick Entry from GSTIN using the independent public lookup. No India Compliance API subscription required.",
    "fieldname": "autofill_party_info",
    "fieldtype": "Check",
    "label": "Autofill Party Information based on GSTIN"
@@ -329,6 +336,13 @@
    "fieldtype": "Table",
    "label": "e-Invoice Applicable Companies",
    "options": "e-Invoice Applicable Company"
+  },
+  {
+   "depends_on": "eval: doc.enable_e_invoice",
+   "description": "Reverse charge self-invoices dated on or after this date need an e-Invoice",
+   "fieldname": "e_invoice_from_pi_applicable_from",
+   "fieldtype": "Date",
+   "label": "e-Invoice from Purchase Invoice Applicable From"
   },
   {
    "fieldname": "gst_uom_map",
@@ -591,7 +605,7 @@
   {
    "default": "0",
    "depends_on": "eval: doc.enable_e_invoice",
-   "description": "e-Invoice will be automatically cancelled after Sales Invoice cancellation if possible",
+   "description": "e-Invoice will be automatically cancelled after invoice cancellation if possible",
    "fieldname": "auto_cancel_e_invoice",
    "fieldtype": "Check",
    "label": "Automatically Cancel e-Invoice on Invoice Cancellation"
@@ -634,7 +648,7 @@
   {
    "default": "0",
    "depends_on": "eval: doc.enable_e_invoice",
-   "description": "If the e-Invoice is not cancellable, the Sales Invoice will not be allowed to be cancelled.",
+   "description": "If the e-Invoice is not cancellable, the invoice will not be allowed to be cancelled.",
    "fieldname": "restrict_cancel_if_e_invoice_final",
    "fieldtype": "Check",
    "label": "Restrict Cancellation if e-Invoice not Cancellable"
@@ -685,7 +699,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-10-02 18:17:58.186726",
+ "modified": "2026-12-01 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "GST India",
  "name": "GST Settings",
