@@ -287,7 +287,7 @@
   },
   {
    "default": "1",
-   "description": "Autofill Customer, Supplier and Address Quick Entry from GSTIN using the independent public lookup. No India Compliance API subscription required.",
+   "description": "Autofill Customer, Supplier and Address Quick Entry using the unofficial public Tally lookup. Only the queried GSTIN is sent to Tally. No India Compliance API subscription is required. Disable this option to prevent external party autofill requests.",
    "fieldname": "autofill_party_info",
    "fieldtype": "Check",
    "label": "Autofill Party Information based on GSTIN"

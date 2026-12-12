@@ -33,3 +33,16 @@ class TestFreeGSTINInfo(IntegrationTestCase):
     def test_disabled_lookup_does_not_call_provider(self, lookup):
         self.assertFalse(get_free_gstin_info("24AAUPV7468F1ZW"))
         lookup.assert_not_called()
+
+    @patch("india_compliance.gst_india.utils.gstin_info.frappe.has_permission", return_value=False)
+    @patch("india_compliance.gst_india.utils.gstin_info.get_tally_gstin_info")
+    def test_no_create_permission(self, lookup, permission):
+        with self.assertRaises(frappe.PermissionError):
+            get_free_gstin_info("24AAUPV7468F1ZW", doctype="Supplier")
+        lookup.assert_not_called()
+
+    @patch("india_compliance.gst_india.utils.gstin_info.get_tally_gstin_info")
+    def test_unrelated_doctype_is_rejected(self, lookup):
+        with self.assertRaises(frappe.PermissionError):
+            get_free_gstin_info("24AAUPV7468F1ZW", doctype="Sales Invoice")
+        lookup.assert_not_called()

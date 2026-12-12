@@ -27,10 +27,7 @@ class GSTQuickEntryForm extends frappe.ui.form.QuickEntryForm {
                 fieldtype: "Section Break",
                 description: this.api_enabled
                     ? __(
-                          `When you enter a GSTIN, the permanent address linked to it is
-                        autofilled.<br>
-                        Change the {0} to autofill other addresses.`,
-                          [frappe.meta.get_label("Address", "pincode")],
+                          "When available, the public GSTIN lookup autofills the principal business address.",
                       )
                     : "",
                 collapsible: 0,
@@ -101,7 +98,7 @@ class GSTQuickEntryForm extends frappe.ui.form.QuickEntryForm {
                     if (["Customer", "Supplier"].includes(this.doctype)) {
                         d.set_value(
                             `${this.doctype.toLowerCase()}_type`,
-                            this.gstin_to_party_type_map[d.doc._gstin[5]] || "Individual",
+                            this.gstin_to_party_type_map[d.doc._gstin?.[5]] || "Individual",
                         );
                     }
 
@@ -402,24 +399,29 @@ frappe.ui.form.ItemQuickEntryForm = ItemQuickEntryForm;
 async function autofill_fields(dialog) {
     const gstin = dialog.doc._gstin;
     const gstin_field = dialog.get_field("_gstin");
+    const pincode_field = dialog.fields_dict._pincode;
+    pincode_field.set_data([]);
+    pincode_field.df.onchange = null;
+    // Remove only values previously supplied by this lookup, preserving manual edits.
+    if (dialog._tally_gstin !== gstin) {
+        for (const [field, value] of Object.entries(dialog._tally_autofilled || {})) {
+            if (dialog.doc[field] === value) dialog.doc[field] = "";
+        }
+        dialog._tally_autofilled = {};
+        dialog._tally_gstin = gstin;
+        dialog.refresh();
+    }
 
     if (!gstin || gstin.length !== 15) {
-        const pincode_field = dialog.fields_dict._pincode;
-        pincode_field.set_data([]);
-        pincode_field.df.onchange = null;
-
         gstin_field.set_description(get_gstin_description());
         return;
     }
 
-    const gstin_info = await get_gstin_info(gstin);
+    const gstin_info = await get_gstin_info(gstin, dialog.doc.doctype);
     // An older request must not overwrite a newly entered GSTIN.
     if (dialog.doc._gstin !== gstin) return;
     if (!gstin_info?.business_name) {
-        set_gstin_description(gstin_field, null);
-        const pincode_field = dialog.fields_dict._pincode;
-        pincode_field.set_data([]);
-        pincode_field.df.onchange = null;
+        gstin_field.set_description(__("Lookup unavailable. Enter party details manually."));
         if (dialog.fields_dict.state && !dialog.doc.state) {
             dialog.set_value("state", india_compliance.get_state_from_gstin(gstin));
         }
@@ -429,7 +431,12 @@ async function autofill_fields(dialog) {
         return;
     }
     set_gstin_description(gstin_field, gstin_info.status);
+    const before = { ...dialog.doc };
     map_gstin_info(dialog.doc, gstin_info);
+    dialog._tally_autofilled = Object.fromEntries(
+        Object.keys(dialog.doc).filter((key) => dialog.doc[key] !== before[key] && key !== "gstin")
+            .map((key) => [key, dialog.doc[key]]),
+    );
     dialog.refresh();
 
     setup_pincode_field(dialog, gstin_info);
@@ -457,7 +464,7 @@ function setup_pincode_field(dialog, gstin_info) {
             const address_text = [address_line1, address_line2, city, state].filter(Boolean).join(", ");
 
             return {
-                label: `${address.pincode}<br>${address_text}`,
+                label: `${frappe.utils.escape_html(address.pincode || "")}<br>${frappe.utils.escape_html(address_text)}`,
                 value: `${index}:${address.pincode}`,
             };
         }),
@@ -487,11 +494,12 @@ function setup_pincode_field(dialog, gstin_info) {
     };
 }
 
-function get_gstin_info(gstin) {
+function get_gstin_info(gstin, doctype) {
     return frappe
         .call({
             method: "india_compliance.gst_india.utils.gstin_info.get_free_gstin_info",
-            args: { gstin },
+            args: { gstin, doctype },
+            type: "POST",
         })
         .then((r) => r.message);
 }

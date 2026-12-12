@@ -60,10 +60,14 @@ def get_gstin_info(gstin: str | None, *, doc: str | dict | None = None, throw_er
     return _get_gstin_info(gstin, doc=doc, throw_error=throw_error)
 
 
-@frappe.whitelist()
-def get_free_gstin_info(gstin: str | None):
+@frappe.whitelist(methods=["POST"])
+def get_free_gstin_info(gstin: str | None, doctype: str = "Customer"):
     """Independent, keyless lookup for party Quick Entry only."""
-    if not frappe.get_cached_doc("User", frappe.session.user).has_desk_access():
+    if (
+        doctype not in ("Customer", "Supplier", "Address")
+        or not frappe.get_cached_doc("User", frappe.session.user).has_desk_access()
+        or not frappe.has_permission(doctype, "create")
+    ):
         frappe.throw(_("Not allowed"), frappe.PermissionError)
 
     settings = frappe.get_cached_doc("GST Settings")

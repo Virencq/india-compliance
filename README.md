@@ -72,6 +72,16 @@ For detailed instructions, please [refer to the documentation](https://docs.indi
 
 Some of the automation features available in India Compliance require access to [GST APIs](https://discuss.frappe.io/t/introducing-india-compliance/86335#a-note-on-gst-apis-3). Since there are some costs associated with these APIs, they can be accessed by signing up for an India Compliance Account after installing this app.
 
+## Free GSTIN lookup in this fork
+
+In ERPNext v16, open **GST Settings → Free GSTIN Party Lookup** and enable party autofill.
+No API key, trial or subscription is required for this independent lookup. Only the entered GSTIN
+is sent over HTTPS to Tally's public lookup endpoint; successful responses are cached locally
+for 24 hours. Tally receives the requesting server's IP address. The endpoint is unofficial,
+may change or become unavailable, and is not authoritative for statutory validation.
+If lookup fails, enter the details manually. Disable the setting to stop external autofill.
+The original India Compliance APIs and their access requirements remain unchanged.
+
 ## Contributing
 
 - [Issue Guidelines](https://github.com/frappe/erpnext/wiki/Issue-Guidelines)
